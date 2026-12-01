@@ -147,6 +147,7 @@
  * the first page.
  */
 
+
 import { authenticate } from "../shopify.server";
 
 const EMPTY = { products: [], pageInfo: { endCursor: null, hasNextPage: false } };
@@ -187,11 +188,21 @@ export async function loader({ request }) {
   const isCymbals = group === "cymbals";
   const hasTerm = q.length >= 2;
 
-  // escape quotes/backslashes so they can't break the query string
-  const term = q.replace(/["\\]/g, "\\$&");
+  // Split into words; each word may match product title, variant title or SKU.
+  // Strips quotes/symbols (18" -> 18) and simple plurals (Crashes -> Crash).
+  const tokens = q
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => (w.length > 4 ? w.replace(/(es|s)$/, "") : w));
 
   const base = [`status:active`]; // only active products
-  if (hasTerm) base.push(`title:*${term}*`);
+  if (hasTerm) {
+    tokens.forEach((w) =>
+      base.push(`(title:${w}* OR variant_title:${w}* OR sku:${w}*)`)
+    );
+  }
   if (isCymbals) base.push(`product_type:Cymbals`);
   else base.push(`NOT product_type:Cymbals`); // Go-To's: hide Cymbals-type products
 
