@@ -240,6 +240,8 @@ export async function loader({ request }) {
            id
            title
            productType
+           handle
+           onlineStoreUrl
            featuredImage { url }
            variants(first: 1) { nodes { sku } }
          }
@@ -258,6 +260,9 @@ export async function loader({ request }) {
       title: p.title,
       image: p.featuredImage?.url || null,
       sku: p.variants?.nodes?.[0]?.sku || null,
+      url:
+        p.onlineStoreUrl ||
+        (p.handle ? `https://www.zildjian.com/products/${p.handle}` : null),
     }));
 
   let endCursor = conn?.pageInfo?.endCursor || null;

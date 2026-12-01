@@ -989,7 +989,7 @@
         payload.role = fd.getAll("role");
 
         payload.cymbals = (selected.cymbals || []).map(function (p) {
-          return { id: p.id, title: p.title, sku: p.sku };
+          return { id: p.id, title: p.title, sku: p.sku, url: p.url };
         });
 
         // manual free-text cymbals: one per line, sent as {title} (no id)

@@ -222,7 +222,12 @@ function buildMetafields(d, definitions, setupImageId, profileImageId) {
     )
     .join("\n");
 
+  const cymbalLinks = (d.cymbals || [])
+    .filter((p) => p && !p.manual && p.url)
+    .map((p) => String(p.url));
+
   const definitionValues = [
+    ["Cymbal Links", cymbalLinks.length ? cymbalLinks : ""],
     ["Affiliation", d.band],
     ["Artist Type", d.artistType],
      // ["Educator or Performer", d.role],
@@ -256,7 +261,9 @@ function buildMetafields(d, definitions, setupImageId, profileImageId) {
       if (!value.length) return;
       outValue = definition.type.name.startsWith("list.")
         ? JSON.stringify(value)
-        : value.join(", ");
+        : name === "Cymbal Links"
+          ? value.join("\n")
+          : value.join(", ");
     }
     if (definition.type.name.includes("product_reference")) {
       const toProductGid = (id) =>
