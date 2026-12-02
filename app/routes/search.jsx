@@ -243,7 +243,7 @@ export async function loader({ request }) {
            handle
            onlineStoreUrl
            featuredImage { url }
-           variants(first: 1) { nodes { sku } }
+           variants(first: 30) { nodes { id title sku image { url } } }
          }
          pageInfo { endCursor hasNextPage }
        }
@@ -252,18 +252,29 @@ export async function loader({ request }) {
   );
 
   const conn = (await res.json()).data?.products;
+  // One row per variant, e.g. "I Crashes (16")". `id` stays the product id
+  // (used for the metafield reference); `key` is unique per row.
   const products = (conn?.nodes || [])
     // safety net: Go-To's never shows Cymbals-type products
     .filter((p) => isCymbals || (p.productType || "").toLowerCase() !== "cymbals")
-    .map((p) => ({
-      id: p.id,
-      title: p.title,
-      image: p.featuredImage?.url || null,
-      sku: p.variants?.nodes?.[0]?.sku || null,
-      url:
+    .flatMap((p) => {
+      const url =
         p.onlineStoreUrl ||
-        (p.handle ? `https://www.zildjian.com/products/${p.handle}` : null),
-    }));
+        (p.handle ? `https://www.zildjian.com/products/${p.handle}` : null);
+      const variants = p.variants?.nodes?.length ? p.variants.nodes : [null];
+      return variants.map((v) => {
+        const vt = v && v.title && v.title !== "Default Title" ? v.title : null;
+        return {
+          id: p.id,
+          key: v ? v.id : p.id,
+          title: p.title,
+          variant: vt,
+          image: v?.image?.url || p.featuredImage?.url || null,
+          sku: v?.sku || null,
+          url,
+        };
+      });
+    });
 
   let endCursor = conn?.pageInfo?.endCursor || null;
   let hasNextPage = !!conn?.pageInfo?.hasNextPage;

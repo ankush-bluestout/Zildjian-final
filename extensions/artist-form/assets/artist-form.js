@@ -353,9 +353,15 @@
     };
     var typeTimer;
 
+    function keyOf(p) {
+      return p.key || p.id;
+    }
+    function fullTitle(p) {
+      return p.variant ? p.title + " (" + p.variant + ")" : p.title;
+    }
     function isSel(id) {
       return selected[group].some(function (x) {
-        return x.id === id;
+        return keyOf(x) === id;
       });
     }
     function updateCount() {
@@ -363,10 +369,10 @@
     }
     function toggle(p, on) {
       if (on) {
-        if (!isSel(p.id)) selected[group].push(p);
+        if (!isSel(keyOf(p))) selected[group].push(p);
       } else {
         selected[group] = selected[group].filter(function (x) {
-          return x.id !== p.id;
+          return keyOf(x) !== keyOf(p);
         });
       }
       updateCount();
@@ -393,7 +399,7 @@
         chip.className = "cp-chip";
         var t = document.createElement("span");
         t.className = "cp-chip-title";
-        t.textContent = p.title;
+        t.textContent = fullTitle(p);
         chip.appendChild(t);
         var sub = p.size || p.sku;
         if (sub) {
@@ -408,7 +414,9 @@
         x.innerHTML = "&times;";
         x.addEventListener("click", function () {
           toggle(p, false);
-          var box = cpList.querySelector('input[data-id="' + p.id + '"]');
+          var box = cpList.querySelector(
+            'input[data-id="' + keyOf(p) + '"]',
+          );
           if (box) box.checked = false;
           var rowEl = box ? box.closest(".cp-row") : null;
           if (rowEl) rowEl.classList.remove("selected");
@@ -420,12 +428,12 @@
 
     function makeRow(p) {
       var row = document.createElement("label");
-      row.className = "cp-row" + (isSel(p.id) ? " selected" : "");
+      row.className = "cp-row" + (isSel(keyOf(p)) ? " selected" : "");
       var cb = document.createElement("input");
       cb.type = "checkbox";
       cb.className = "cp-check";
-      cb.setAttribute("data-id", p.id);
-      cb.checked = isSel(p.id);
+      cb.setAttribute("data-id", keyOf(p));
+      cb.checked = isSel(keyOf(p));
       cb.addEventListener("change", function () {
         toggle(p, cb.checked);
         row.classList.toggle("selected", cb.checked);
@@ -446,7 +454,7 @@
       info.className = "cp-info";
       var t = document.createElement("div");
       t.className = "cp-title";
-      t.textContent = p.title;
+      t.textContent = fullTitle(p);
       info.appendChild(t);
       var subText = p.size || p.sku;
       if (subText) {
@@ -988,8 +996,20 @@
 
         payload.role = fd.getAll("role");
 
-        payload.cymbals = (selected.cymbals || []).map(function (p) {
-          return { id: p.id, title: p.title, sku: p.sku, url: p.url };
+        function vTitle(p) {
+          return p.variant ? p.title + " (" + p.variant + ")" : p.title;
+        }
+        function uniqById(list) {
+          var seen = {};
+          return list.filter(function (p) {
+            if (seen[p.id]) return false;
+            seen[p.id] = true;
+            return true;
+          });
+        }
+
+        payload.cymbals = uniqById(selected.cymbals || []).map(function (p) {
+          return { id: p.id, title: vTitle(p), sku: p.sku, url: p.url };
         });
 
         // manual free-text cymbals: one per line, sent as {title} (no id)
@@ -1007,8 +1027,8 @@
           payload.cymbals = payload.cymbals.concat(manualCymbals);
         }
 
-        payload.gotos = (selected.gotos || []).map(function (p) {
-          return { id: p.id, title: p.title };
+        payload.gotos = uniqById(selected.gotos || []).map(function (p) {
+          return { id: p.id, title: vTitle(p) };
         });
         if (files.profilePhoto)
           payload.profilePhoto = {
