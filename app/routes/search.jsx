@@ -261,7 +261,17 @@ export async function loader({ request }) {
       const url =
         p.onlineStoreUrl ||
         (p.handle ? `https://www.zildjian.com/products/${p.handle}` : null);
-      const variants = p.variants?.nodes?.length ? p.variants.nodes : [null];
+      let variants = p.variants?.nodes?.length ? p.variants.nodes : [null];
+      // With a search term, keep only the variants that match every word
+      // (e.g. `14" i crashes` -> only the 14" variant, not 16/17/18).
+      if (hasTerm && tokens.length && variants[0]) {
+        const norm = (s) => (s || "").toLowerCase().replace(/[^a-z0-9\s-]/g, " ");
+        const matched = variants.filter((v) => {
+          const hay = norm(`${p.title} ${v.title} ${v.sku}`);
+          return tokens.every((t) => hay.includes(t));
+        });
+        if (matched.length) variants = matched;
+      }
       return variants.map((v) => {
         const vt = v && v.title && v.title !== "Default Title" ? v.title : null;
         return {
