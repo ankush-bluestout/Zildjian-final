@@ -21,6 +21,14 @@ url = "https://zild-artist-form.onrender.com"
 subpath = "artist-form"
 prefix = "apps"
 
+[network_access]                                          
+allowed_sources = [
+  "https://artistform.zildjian.com",
+  "https://fonts.googleapis.com",
+  "https://fonts.gstatic.com"
+]
+allowed_navigation_hosts = []
+
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
 scopes = "read_content,read_files,read_products,write_content,write_files,write_products"

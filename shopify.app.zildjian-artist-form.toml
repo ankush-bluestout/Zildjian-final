@@ -19,6 +19,14 @@ api_version = "2027-01"
   uri = "/webhooks/app/scopes_update"
   topics = [ "app/scopes_update" ]
 
+[network_access]                                          
+allowed_sources = [
+  "https://artistform.zildjian.com",
+  "https://fonts.googleapis.com",
+  "https://fonts.gstatic.com"
+]
+allowed_navigation_hosts = []
+
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
 scopes = "read_products,write_products,read_content,write_content,read_files,write_files"
